@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hotel Defect Dashboard | Mercure Surabaya Grand Mirama</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    :root {
+      --navy: #18334d;
+      --blue: #2874a6;
+      --teal: #159a91;
+      --gold: #c69b42;
+      --bg: #f3f6f9;
+      --ink: #263445;
+      --muted: #718096;
+      --line: #e4eaf0;
+      --white: #fff;
+      --red: #c74747;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 Arial, Helvetica, sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    .login-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #17334d, #276b82);
+    }
+    .login-card {
+      width: min(420px, 100%);
+      padding: 34px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px #10263a55;
+    }
+    .brand-mark {
+      display: inline-grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--gold);
+      color: white;
+      font-size: 23px;
+      font-weight: bold;
+    }
+    .login-card h1 { margin: 18px 0 4px; font-size: 23px; color: var(--navy); }
+    .login-card p { margin: 0 0 22px; color: var(--muted); }
+    .demo-hint {
+      margin-top: 16px;
+      padding: 10px 12px;
+      background: #f4f7fa;
+      border-radius: 8px;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .app-header {
+      min-height: 72px;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--navy);
+      color: white;
+    }
+    .header-brand { display: flex; align-items: center; gap: 13px; }
+    .header-brand .brand-mark { width: 42px; height: 42px; font-size: 20px; }
+    .header-brand strong { display: block; font-size: 16px; }
+    .header-brand small { color: #c7d4df; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .container { max-width: 1440px; margin: auto; padding: 26px; }
+    .page-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .page-title h1 { margin: 0 0 4px; color: var(--navy); font-size: 25px; }
+    .page-title p { margin: 0; color: var(--muted); }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      transition: .15s ease;
+    }
+    .btn:hover { filter: brightness(.96); transform: translateY(-1px); }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-teal { background: var(--teal); color: white; }
+    .btn-light { background: white; color: var(--navy); border: 1px solid var(--line); }
+    .btn-danger { background: #fff0f0; color: var(--red); }
+    .btn-small { padding: 7px 10px; font-size: 12px; }
+    .btn-gold { color: white; background: var(--gold); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .stat-card, .panel {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 3px 12px #20304008;
+    }
+    .stat-card { padding: 18px; }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 7px; color: var(--navy); font-size: 28px; font-weight: 700; }
+    .stat-dot {
+      float: right;
+      width: 10px;
+      height: 10px;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+    .panel { padding: 20px; margin-bottom: 20px; }
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .panel-heading h2 { margin: 0; color: var(--navy); font-size: 17px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 9px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field label { color: #536477; font-size: 12px; font-weight: 700; }
+    .field input, .field select, .field textarea, .toolbar input, .toolbar select {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid #d8e0e8;
+      border-radius: 7px;
+      outline: none;
+      color: var(--ink);
+      background: white;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus,
+    .toolbar input:focus, .toolbar select:focus { border-color: var(--blue); }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+    .form-footer { display: flex; justify-content: flex-end; gap: 9px; margin-top: 16px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 900px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid #edf0f3; text-align: left; vertical-align: middle; }
+    th { color: #637487; background: #f8fafc; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+    td { font-size: 13px; }
+    .defect-title { color: var(--navy); font-weight: 700; }
+    .subtext { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .status-open { color: #a45b0a; background: #fff1d9; }
+    .status-progress { color: #245c9a; background: #e5f0ff; }
+    .status-done { color: #18734d; background: #def5e9; }
+    .priority-low { color: #41704e; background: #e8f4e9; }
+    .priority-medium { color: #8d6a11; background: #fff3cc; }
+    .priority-high { color: #a64c27; background: #ffeadf; }
+    .priority-critical { color: #a83232; background: #ffe3e3; }
+    .table-controls { display: flex; gap: 9px; flex-wrap: wrap; }
+    .table-controls input { min-width: 190px; }
+    .photo-thumb {
+      width: 44px; height: 38px; border-radius: 5px; object-fit: cover;
+      border: 1px solid var(--line); cursor: zoom-in;
+    }
+    .empty { padding: 30px; text-align: center; color: var(--muted); }
+    .photo-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .photo-tools input[type=file] { max-width: 230px; }
+    .preview { display: flex; align-items: center; gap: 10px; }
+    .preview img { width: 64px; height: 52px; border-radius: 6px; object-fit: cover; }
+    .camera-box { margin-top: 12px; }
+    .camera-box video { display: block; width: min(420px, 100%); background: #111; border-radius: 8px; }
+    .camera-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .message { margin: 0 0 14px; padding: 10px 12px; border-radius: 7px; }
+    .message.error { color: #9c2c2c; background: #fff0f0; }
+    .message.success { color: #17653e; background: #e9f8ef; }
+    .footer-note { color: var(--muted); text-align: center; font-size: 11px; padding: 5px 0 20px; }
+    .photo-modal {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+      padding: 20px; background: #000b;
+    }
+    .photo-modal img { max-width: min(900px, 95vw); max-height: 85vh; border-radius: 8px; }
+    .photo-modal button { position: absolute; top: 18px; right: 20px; }
+
+    @media (max-width: 850px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+      .span-3 { grid-column: span 2; }
+      .container { padding: 18px; }
+      .app-header { padding: 12px 18px; }
+    }
+    @media (max-width: 560px) {
+      .app-header { align-items: flex-start; }
+      .header-brand small { display: none; }
+      .header-actions { flex-direction: column; align-items: flex-end; }
+      .page-title { flex-direction: column; }
+      .stats { gap: 9px; }
+      .stat-card { padding: 13px; }
+      .stat-value { font-size: 24px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .span-2, .span-3 { grid-column: span 1; }
+      .panel { padding: 15px; }
+      .toolbar { width: 100%; }
+      .toolbar > * { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <section id="loginScreen" class="login-screen">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">M</div>
+      <h1>Hotel Defect Dashboard</h1>
+      <p>Mercure Surabaya Grand Mirama</p>
+      <div id="loginMessage" class="message error hidden"></div>
+      <div class="field" style="margin-bottom:13px">
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" required />
+      </div>
+      <div class="field" style="margin-bottom:18px">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%">Masuk</button>
+      <div class="demo-hint">Akun demo: <b>admin</b> &nbsp;|&nbsp; Password: <b>Mercure123!</b></div>
+    </form>
+  </section>
+
+  <div id="app" class="hidden">
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <strong>Mercure Surabaya Grand Mirama</strong>
+          <small>Hotel Defect Management</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="loggedInAs" style="font-size:12px;color:#d4e0ea"></span>
+        <button id="logoutBtn" class="btn btn-light btn-small">Keluar</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="page-title">
+        <div>
+          <h1>Dashboard Defect Hotel</h1>
+          <p>Pantau, catat, dan tindak lanjuti kondisi fasilitas hotel.</p>
+        </div>
+        <div class="toolbar">
+          <button id="exportExcelBtn" class="btn btn-teal">Ekspor Excel</button>
+          <button id="exportPdfBtn" class="btn btn-primary">Ekspor PDF</button>
+          <label class="btn btn-light" for="importExcel" style="cursor:pointer">Impor Excel</label>
+          <input id="importExcel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        </div>
+      </div>
+
+      <section class="stats">
+        <div class="stat-card"><span class="stat-dot" style="background:#2874a6"></span><div class="stat-label">Total Defect</div><div id="statTotal" class="stat-value">0</div></div>
+        <div class="stat-card"><span class="stat-dot" style="background:#c69b42"></span><div class="stat-label">Belum Ditangani</div><div id="statOpen" class="stat-value">0</div></div>
+        <div class="stat-card"><span class="stat-dot" style="background:#2874a6"></span><div class="stat-label">Dalam Proses</div><div id="statProgress" class="stat-value">0</div></div>
+        <div class="stat-card"><span class="stat-dot" style="background:#159a91"></span><div class="stat-label">Selesai</div><div id="statDone" class="stat-value">0</div></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Tambah Laporan Defect</h2>
+          <span class="subtext">Kolom bertanda * wajib diisi</span>
+        </div>
+        <div id="formMessage" class="message hidden"></div>
+        <form id="defectForm">
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="title">Judul defect *</label>
+              <input id="title" required maxlength="120" placeholder="Contoh: AC kamar tidak dingin" />
+            </div>
+            <div class="field">
+              <label for="location">Lokasi / area *</label>
+              <input id="location" required placeholder="Contoh: Kamar 805, Lobby" />
+            </div>
+            <div class="field">
+              <label for="department">Departemen *</label>
+              <select id="department" required>
+                <option value="">Pilih departemen</option>
+                <option>Engineering</option><option>Housekeeping</option><option>Front Office</option>
+                <option>Food & Beverage</option><option>Security</option><option>IT</option><option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="priority">Prioritas *</label>
+              <select id="priority" required>
+                <option value="Low">Low</option><option value="Medium" selected>Medium</option>
+                <option value="High">High</option><option value="Critical">Critical</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reportedBy">Dilaporkan oleh *</label>
+              <input id="reportedBy" required placeholder="Nama pelapor" />
+            </div>
+            <div class="field">
+              <label for="reportedDate">Tanggal laporan *</label>
+              <input id="reportedDate" type="date" required />
+            </div>
+            <div class="field">
+              <label for="status">Status</label>
+              <select id="status">
+                <option value="Open">Belum Ditangani</option>
+                <option value="In Progress">Dalam Proses</option>
+                <option value="Done">Selesai</option>
+              </select>
+            </div>
+            <div class="field span-3">
+              <label for="description">Deskripsi / tindakan yang diperlukan *</label>
+              <textarea id="description" required placeholder="Jelaskan kondisi defect dan tindakan yang diperlukan"></textarea>
+            </div>
+            <div class="field span-3">
+              <label>Foto (opsional)</label>
+              <div class="photo-tools">
+                <input id="photoFile" type="file" accept="image/*" />
+                <button id="startCameraBtn" type="button" class="btn btn-light btn-small">Buka Kamera</button>
+                <button id="clearPhotoBtn" type="button" class="btn btn-light btn-small">Hapus Foto</button>
+                <div id="photoPreview" class="preview hidden"></div>
+              </div>
+              <div id="cameraBox" class="camera-box hidden">
+                <video id="cameraVideo" autoplay playsinline></video>
+                <div class="camera-actions">
+                  <button id="captureBtn" type="button" class="btn btn-teal btn-small">Ambil Foto</button>
+                  <button id="stopCameraBtn" type="button" class="btn btn-light btn-small">Tutup Kamera</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="form-footer">
+            <button type="reset" id="resetFormBtn" class="btn btn-light">Reset</button>
+            <button type="submit" class="btn btn-primary">Simpan Laporan</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Daftar Laporan Defect</h2>
+          <div class="table-controls">
+            <input id="searchInput" placeholder="Cari defect, lokasi, departemen..." />
+            <select id="statusFilter" aria-label="Filter status">
+              <option value="">Semua status</option>
+              <option value="Open">Belum Ditangani</option>
+              <option value="In Progress">Dalam Proses</option>
+              <option value="Done">Selesai</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th><th>Defect / Lokasi</th><th>Departemen</th><th>Prioritas</th>
+                <th>Pelapor</th><th>Foto</th><th>Status</th><th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="defectRows"></tbody>
+          </table>
+          <div id="emptyState" class="empty hidden">Belum ada laporan defect. Tambahkan laporan pertama melalui formulir di atas.</div>
+        </div>
+      </section>
+      <div class="footer-note">Data tersimpan pada browser/perangkat ini. Ekspor secara berkala sebagai cadangan.</div>
+    </main>
+  </div>
+
+  <div id="photoModal" class="photo-modal hidden" role="dialog" aria-modal="true">
+    <button id="closePhotoModal" class="btn btn-light">Tutup</button>
+    <img id="modalImage" alt="Foto defect" />
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "mercure_grand_mirama_defects_v1";
+      const AUTH_KEY = "mercure_defect_demo_user";
+      const DEMO_USER = "admin";
+      const DEMO_PASSWORD = "Mercure123!";
+      let records = loadRecords();
+      let selectedPhoto = "";
+      let cameraStream = null;
+
+      const $ = (id) => document.getElementById(id);
+      const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[char]));
+      const today = () => new Date().toISOString().slice(0, 10);
+
+      function loadRecords() {
+        try {
+          const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(value) ? value : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          return true;
+        } catch (error) {
+          alert("Penyimpanan browser penuh. Hapus beberapa foto/laporan atau ekspor data terlebih dahulu.");
+          return false;
+        }
+      }
+
+      function setLoggedIn(username) {
+        $("loginScreen").classList.add("hidden");
+        $("app").classList.remove("hidden");
+        $("loggedInAs").textContent = "Login: " + username;
+        render();
+      }
+
+      $("loginForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const username = $("username").value.trim();
+        const password = $("password").value;
+        if (username === DEMO_USER && password === DEMO_PASSWORD) {
+          sessionStorage.setItem(AUTH_KEY, username);
+          $("loginMessage").classList.add("hidden");
+          setLoggedIn(username);
+        } else {
+          $("loginMessage").textContent = "Username atau password tidak sesuai.";
+          $("loginMessage").classList.remove("hidden");
+        }
+      });
+
+      $("logoutBtn").addEventListener("click", () => {
+        stopCamera();
+        sessionStorage.removeItem(AUTH_KEY);
+        $("app").classList.add("hidden");
+        $("loginScreen").classList.remove("hidden");
+        $("password").value = "";
+      });
+
+      $("reportedDate").value = today();
+
+      function statusLabel(status) {
+        return status === "Done" ? "Selesai" :
+          status === "In Progress" ? "Dalam Proses" : "Belum Ditangani";
+      }
+
+      function statusClass(status) {
+        return status === "Done" ? "status-done" :
+          status === "In Progress" ? "status-progress" : "status-open";
+      }
+
+      function priorityClass(priority) {
+        return "priority-" + String(priority || "medium").toLowerCase();
+      }
+
+      function render() {
+        $("statTotal").textContent = records.length;
+        $("statOpen").textContent = records.filter((r) => r.status === "Open").length;
+        $("statProgress").textContent = records.filter((r) => r.status === "In Progress").length;
+        $("statDone").textContent = records.filter((r) => r.status === "Done").length;
+
+        const query = $("searchInput").value.trim().toLowerCase();
+        const status = $("statusFilter").value;
+        const filtered = records.filter((r) => {
+          const text = [r.title, r.location, r.department, r.description, r.reportedBy].join(" ").toLowerCase();
+          return (!query || text.includes(query)) && (!status || r.status === status);
+        }).sort((a, b) => String(b.reportedDate).localeCompare(String(a.reportedDate)));
+
+        $("defectRows").innerHTML = filtered.map((r) => `
+          <tr>
+            <td>${escapeHtml(r.reportedDate || "-")}</td>
+            <td><span class="defect-title">${escapeHtml(r.title)}</span><span class="subtext">${escapeHtml(r.location)}</span></td>
+            <td>${escapeHtml(r.department)}</td>
+            <td><span class="badge ${priorityClass(r.priority)}">${escapeHtml(r.priority)}</span></td>
+            <td>${escapeHtml(r.reportedBy)}</td>
+            <td>${r.photo ? `<img class="photo-thumb" src="${r.photo}" alt="Foto defect" data-photo="${escapeHtml(r.id)}" />` : "—"}</td>
+            <td>
+              <select class="statusSelect" data-id="${escapeHtml(r.id)}" aria-label="Ubah status">
+                <option value="Open" ${r.status === "Open" ? "selected" : ""}>Belum Ditangani</option>
+                <option value="In Progress" ${r.status === "In Progress" ? "selected" : ""}>Dalam Proses</option>
+                <option value="Done" ${r.status === "Done" ? "selected" : ""}>Selesai</option>
+              </select>
+              <span class="badge ${statusClass(r.status)}">${statusLabel(r.status)}</span>
+            </td>
+            <td><button class="btn btn-danger btn-small deleteBtn" data-id="${escapeHtml(r.id)}">Hapus</button></td>
+          </tr>
+        `).join("");
+
+        $("emptyState").classList.toggle("hidden", filtered.length > 0);
+      }
+
+      $("searchInput").addEventListener("input", render);
+      $("statusFilter").addEventListener("change", render);
+
+      $("defectRows").addEventListener("change", (event) => {
+        if (!event.target.classList.contains("statusSelect")) return;
+        const record = records.find((r) => r.id === event.target.dataset.id);
+        if (record) {
+          record.status = event.target.value;
+          saveRecords();
+          render();
+        }
+      });
+
+      $("defectRows").addEventListener("click", (event) => {
+        const deleteButton = event.target.closest(".deleteBtn");
+        if (deleteButton) {
+          if (confirm("Hapus laporan defect ini?")) {
+            records = records.filter((r) => r.id !== deleteButton.dataset.id);
+            saveRecords();
+            render();
+          }
+          return;
+        }
+        const photo = event.target.closest(".photo-thumb");
+        if (photo) {
+          const record = records.find((r) => r.id === photo.dataset.photo);
+          if (record?.photo) {
+            $("modalImage").src = record.photo;
+            $("photoModal").classList.remove("hidden");
+          }
+        }
+      });
+
+      $("closePhotoModal").addEventListener("click", () => $("photoModal").classList.add("hidden"));
+      $("photoModal").addEventListener("click", (event) => {
+        if (event.target === $("photoModal")) $("photoModal").classList.add("hidden");
+      });
+
+      function showPhoto(dataUrl) {
+        selectedPhoto = dataUrl;
+        const preview = $("photoPreview");
+        if (dataUrl) {
+          preview.innerHTML = `<img src="${dataUrl}" alt="Preview foto"><span>Foto siap disimpan</span>`;
+          preview.classList.remove("hidden");
+        } else {
+          preview.innerHTML = "";
+          preview.classList.add("hidden");
+        }
+      }
+
+      async function compressImage(file) {
+        if (!file || !file.type.startsWith("image/")) throw new Error("Pilih file gambar yang valid.");
+        const image = new Image();
+        const url = URL.createObjectURL(file);
+        try {
+          await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error("Gambar tidak dapat dibaca."));
+            image.src = url;
+          });
+          const maxSide = 1200;
+          const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(image.width * scale);
+          canvas.height = Math.round(image.height * scale);
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL("image/jpeg", 0.78);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+
+      $("photoFile").addEventListener("change", async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        try {
+          showPhoto(await compressImage(file));
+        } catch (error) {
+          alert(error.message || "Foto gagal diproses.");
+          event.target.value = "";
+        }
+      });
+
+      async function startCamera() {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          alert("Kamera tidak tersedia. Gunakan HTTPS/localhost atau unggah foto dari perangkat.");
+          return;
+        }
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+          $("cameraVideo").srcObject = cameraStream;
+          $("cameraBox").classList.remove("hidden");
+        } catch {
+          alert("Tidak dapat mengakses kamera. Periksa izin kamera browser atau gunakan fitur unggah foto.");
+        }
+      }
+
+      function stopCamera() {
+        if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+        $("cameraVideo").srcObject = null;
+        $("cameraBox").classList.add("hidden");
+      }
+
+      $("startCameraBtn").addEventListener("click", startCamera);
+      $("stopCameraBtn").addEventListener("click", stopCamera);
+      $("captureBtn").addEventListener("click", () => {
+        const video = $("cameraVideo");
+        if (!video.videoWidth) return alert("Kamera belum siap. Coba lagi sebentar.");
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, 1200 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        showPhoto(canvas.toDataURL("image/jpeg", 0.78));
+        $("photoFile").value = "";
+        stopCamera();
+      });
+
+      $("clearPhotoBtn").addEventListener("click", () => {
+        showPhoto("");
+        $("photoFile").value = "";
+      });
+
+      $("resetFormBtn").addEventListener("click", () => {
+        setTimeout(() => {
+          showPhoto("");
+          $("reportedDate").value = today();
+          stopCamera();
+          $("formMessage").classList.add("hidden");
+        }, 0);
+      });
+
+      $("defectForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const record = {
+          id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
+          title: $("title").value.trim(),
+          location: $("location").value.trim(),
+          department: $("department").value,
+          priority: $("priority").value,
+          reportedBy: $("reportedBy").value.trim(),
+          reportedDate: $("reportedDate").value,
+          status: $("status").value,
+          description: $("description").value.trim(),
+          photo: selectedPhoto,
+          createdAt: new Date().toISOString()
+        };
+        records.unshift(record);
+        if (!saveRecords()) {
+          records.shift();
+          return;
+        }
+        $("defectForm").reset();
+        $("reportedDate").value = today();
+        $("priority").value = "Medium";
+        $("status").value = "Open";
+        showPhoto("");
+        stopCamera();
+        $("formMessage").textContent = "Laporan defect berhasil disimpan.";
+        $("formMessage").className = "message success";
+        render();
+      });
+
+      function excelRows() {
+        return records.map((r) => ({
+          "ID": r.id,
+          "Tanggal Laporan": r.reportedDate,
+          "Judul Defect": r.title,
+          "Lokasi": r.location,
+          "Departemen": r.department,
+          "Prioritas": r.priority,
+          "Deskripsi": r.description,
+          "Pelapor": r.reportedBy,
+          "Status": statusLabel(r.status),
+          "Status (kode)": r.status,
+          "Foto Tersedia": r.photo ? "Ya" : "Tidak"
+        }));
+      }
+
+      $("exportExcelBtn").addEventListener("click", () => {
+        if (!window.XLSX) return alert("Library Excel tidak dapat dimuat. Periksa koneksi internet.");
+        const worksheet = XLSX.utils.json_to_sheet(excelRows());
+        worksheet["!cols"] = [{wch: 28},{wch: 16},{wch: 30},{wch: 22},{wch: 22},{wch: 14},{wch: 50},{wch: 22},{wch: 20},{wch: 18},{wch: 16}];
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Defect Hotel");
+        XLSX.writeFile(workbook, "Defect_Mercure_Surabaya_Grand_Mirama.xlsx");
+      });
+
+      function normalizeStatus(value) {
+        const status = String(value || "").trim().toLowerCase();
+        if (["done", "selesai", "closed", "complete", "completed"].includes(status)) return "Done";
+        if (["in progress", "dalam proses", "progress", "on progress"].includes(status)) return "In Progress";
+        return "Open";
+      }
+
+      function normalizeDate(value) {
+        if (value instanceof Date && !isNaN(value)) return value.toISOString().slice(0, 10);
+        if (typeof value === "number" && window.XLSX) {
+          const parsed = XLSX.SSF.parse_date_code(value);
+          if (parsed) return `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`;
+        }
+        const text = String(value || "").trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+        const match = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+        if (match) return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+        return today();
+      }
+
+      $("importExcel").addEventListener("change", async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        try {
+          if (!window.XLSX) throw new Error("Library Excel tidak dapat dimuat. Periksa koneksi internet.");
+          const data = await file.arrayBuffer();
+          const workbook = XLSX.read(data, { type: "array", cellDates: true });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+          if (!rows.length) throw new Error("File Excel tidak memiliki data.");
+          const imported = rows.map((row) => {
+            const normalized = {};
+            Object.entries(row).forEach(([key, value]) => normalized[String(key).trim().toLowerCase()] = value);
+            const get = (...keys) => {
+              for (const key of keys) if (normalized[key] !== undefined && normalized[key] !== "") return normalized[key];
+              return "";
+            };
+            const title = get("judul defect", "title", "defect", "nama defect");
+            if (!title) return null;
+            return {
+              id: String(get("id") || (crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random())),
+              title: String(title),
+              location: String(get("lokasi", "location", "area") || "-"),
+              department: String(get("departemen", "department") || "Other"),
+              priority: ["Low", "Medium", "High", "Critical"].includes(String(get("prioritas", "priority"))) ? String(get("prioritas", "priority")) : "Medium",
+              description: String(get("deskripsi", "description", "tindakan") || ""),
+              reportedBy: String(get("pelapor", "reported by", "reportedby") || "Tidak diketahui"),
+              reportedDate: normalizeDate(get("tanggal laporan", "tanggal", "reporteddate", "date")),
+              status: normalizeStatus(get("status (kode)", "status")),
+              photo: "",
+              createdAt: new Date().toISOString()
+            };
+          }).filter(Boolean);
+          if (!imported.length) throw new Error("Tidak ada baris valid. Pastikan kolom 'Judul Defect' tersedia.");
+          records = [...imported, ...records];
+          if (!saveRecords()) {
+            records = records.slice(imported.length);
+            return;
+          }
+          render();
+          alert(`${imported.length} laporan berhasil diimpor. Foto tidak diimpor dari Excel.`);
+        } catch (error) {
+          alert(error.message || "File gagal diimpor.");
+        } finally {
+          event.target.value = "";
+        }
+      });
+
+      $("exportPdfBtn").addEventListener("click", () => {
+        if (!window.jspdf?.jsPDF) return alert("Library PDF tidak dapat dimuat. Periksa koneksi internet.");
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "landscape" });
+        doc.setFontSize(16);
+        doc.text("Laporan Defect Hotel", 14, 16);
+        doc.setFontSize(10);
+        doc.text("Mercure Surabaya Grand Mirama", 14, 23);
+        doc.text(`Tanggal ekspor: ${new Date().toLocaleDateString("id-ID")} | Total: ${records.length} laporan`, 14, 30);
+        doc.autoTable({
+          startY: 36,
+          head: [["Tanggal", "Defect", "Lokasi", "Departemen", "Prioritas", "Pelapor", "Status", "Deskripsi"]],
+          body: records.map((r) => [
+            r.reportedDate || "-",
+            r.title || "-",
+            r.location || "-",
+            r.department || "-",
+            r.priority || "-",
+            r.reportedBy || "-",
+            statusLabel(r.status),
+            r.description || "-"
+          ]),
+          styles: { fontSize: 8, cellPadding: 2, overflow: "linebreak" },
+          headStyles: { fillColor: [24, 51, 77] },
+          columnStyles: { 7: { cellWidth: 65 } },
+          margin: { left: 14, right: 14 }
+        });
+        doc.save("Laporan_Defect_Mercure_Surabaya_Grand_Mirama.pdf");
+      });
+
+      if (sessionStorage.getItem(AUTH_KEY)) setLoggedIn(sessionStorage.getItem(AUTH_KEY));
+    })();
+  </script>
+</body>
+</html>
